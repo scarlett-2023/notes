@@ -56,7 +56,7 @@ function shell(msg){
       try{
         var old=ls(K);if(old&&old!==x.code)localStorage.setItem(P,old);
         localStorage.setItem(K,x.code);localStorage.setItem(V,String(x.codev||""));
-        if(!ls("notes.v1"))localStorage.setItem("notes.pending",JSON.stringify(y));
+        localStorage.setItem("notes.pending",JSON.stringify(y));
       }catch(e){m.textContent="存储空间不够，存不下";return}
       location.reload();
     };
