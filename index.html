@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d3b2f">
+<meta name="color-scheme" content="light dark">
+<title>Notes</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231d3b2f'/%3E%3Crect x='50' y='45' width='80' height='90' rx='8' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+#L{font:16px -apple-system,system-ui,sans-serif;min-height:100vh;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f6f5f1;color:#222}
+@media (prefers-color-scheme:dark){#L{background:#161616;color:#eee}}
+#L button{font:inherit;padding:12px 24px;border:0;border-radius:12px;background:#1d3b2f;color:#fff}
+#L p{margin:0;font-size:14px;opacity:.6}
+</style>
+</head>
+<body style="margin:0">
+<div id="L"></div>
+<script>
+(function(){
+"use strict";
+var K="notes.code",P="notes.code.prev",V="notes.codev";
+var UI='<button type="button" id="b">打开文件</button><p id="m"></p><input type="file" id="f" accept=".json,application/json" hidden>';
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function okFile(x){return !!x&&x.app==="notes"&&Array.isArray(x.sections)&&typeof x.code==="string"&&x.code.indexOf("__notesOK")>=0}
+function run(code){
+  window.__notesOK=0;
+  var d=new DOMParser().parseFromString(code,"text/html");
+  if(d.documentElement.lang)document.documentElement.lang=d.documentElement.lang;
+  [].forEach.call(d.head.querySelectorAll("style"),function(n){var s=document.importNode(n,true);s.setAttribute("data-app","");document.head.appendChild(s)});
+  var sc=[].slice.call(d.body.querySelectorAll("script"));
+  sc.forEach(function(n){n.parentNode.removeChild(n)});
+  document.body.innerHTML=d.body.innerHTML;
+  sc.forEach(function(n){var s=document.createElement("script");s.textContent=n.textContent;document.body.appendChild(s)});
+  return window.__notesOK===1;
+}
+function shell(msg){
+  [].forEach.call(document.querySelectorAll("style[data-app]"),function(n){n.parentNode.removeChild(n)});
+  document.title="Notes";
+  document.body.innerHTML='<div id="L">'+UI+'</div>';
+  var m=document.getElementById("m"),f=document.getElementById("f");
+  m.textContent=msg||"";
+  document.getElementById("b").onclick=function(){f.click()};
+  f.onchange=function(){
+    var file=f.files&&f.files[0];f.value="";if(!file)return;
+    var r=new FileReader();
+    r.onload=function(){
+      var x=null;try{x=JSON.parse(r.result)}catch(e){}
+      if(!okFile(x)){m.textContent="这不是正确的文件，请选导出的备份文件";return}
+      var y={},k;for(k in x)if(k!=="code"&&k!=="codev")y[k]=x[k];
+      try{
+        var old=ls(K);if(old&&old!==x.code)localStorage.setItem(P,old);
+        localStorage.setItem(K,x.code);localStorage.setItem(V,String(x.codev||""));
+        if(!ls("notes.v1"))localStorage.setItem("notes.pending",JSON.stringify(y));
+      }catch(e){m.textContent="存储空间不够，存不下";return}
+      location.reload();
+    };
+    r.readAsText(file);
+  };
+}
+if(location.hash==="#reset"){try{localStorage.removeItem(K);localStorage.removeItem(P)}catch(e){}history.replaceState(null,"",location.pathname+location.search)}
+var c=ls(K);
+if(!c){shell();return}
+var ok=false;try{ok=run(c)}catch(e){ok=false}
+if(ok)return;
+/* the stored program failed: go back to the previous one if there is one, otherwise ask for the file again */
+var prev=ls(P);
+try{if(prev&&prev!==c){localStorage.setItem(K,prev);localStorage.removeItem(P);location.reload();return}localStorage.removeItem(K)}catch(e){}
+shell("程序载入失败，请重新打开备份文件（你的内容还在）");
+})();
+</script>
+</body>
+</html>
